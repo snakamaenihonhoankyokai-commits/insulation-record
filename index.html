@@ -767,25 +767,47 @@ $('e_pad').onclick = e => {
 /* ================= 音声入力 ================= */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const KD = { '〇': 0, '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
-let rec = null;
-function toast(m, ms) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, ms || 3500); }
-function stopRec() { try { if (rec) rec.stop(); } catch (e) {} }
-function listen(btn, onText, fallback) {
+let rec = null, lastEnd = 0;
+function toast(m, ms, live) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; toast.live = !!live; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; toast.live = false; }, ms || 3500); }
+function stopRec() { const r = rec; rec = null; try { if (r) r.abort(); } catch (e) {} if (r && r.__reset) r.__reset(); }
+// 声入力。early(text) が true を返したら、話し終わりを待たずに早めに確定する
+function listen(btn, onText, fallback, early) {
   if (!SR) { toast('この端末では🎤ボタンの声入力が使えません。キーボードのマイクで声入力してください。', 5000); if (fallback) fallback(); return; }
-  if (rec) { stopRec(); return; }
+  if (rec) { stopRec(); return; }                       // 聞いている途中でもう一度押すと中止（状態はすぐ元に戻る）
+  const wait = Math.max(0, 400 - (Date.now() - lastEnd)); // 直前の終了直後は少し待つ（Androidで2回目が失敗するのを防ぐ）
   const r = new SR(), html = btn.innerHTML; rec = r;
-  r.lang = 'ja-JP'; r.interimResults = false; r.maxAlternatives = 5; r.continuous = false;
+  r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+  let stopT = 0, wdT = 0, finalDone = false;
   btn.classList.add('rec'); btn.textContent = btn.classList.contains('mic') ? '聞き中' : '🎤 聞いています…';
-  const done = () => { btn.classList.remove('rec'); btn.innerHTML = html; if (rec === r) rec = null; };
-  r.onresult = e => { try { onText(Array.from(e.results[0]).map(a => a.transcript)); } catch (x) { toast('入力できませんでした'); } };
+  toast('話してください…', 60000, true);
+  const reset = () => {
+    clearTimeout(stopT); clearTimeout(wdT); btn.classList.remove('rec'); btn.innerHTML = html;
+    if (rec === r) rec = null; lastEnd = Date.now();
+    if (toast.live) { $('toast').style.display = 'none'; toast.live = false; }
+  };
+  r.onresult = e => {
+    const res = e.results[e.results.length - 1], alts = Array.from(res).map(a => a.transcript);
+    if (!res.isFinal) {
+      toast('聞き取り中：' + alts[0], 60000, true);
+      if (early && alts.some(a => early(a))) { clearTimeout(stopT); stopT = setTimeout(() => { try { r.stop(); } catch (x) {} }, 600); }
+      return;
+    }
+    if (finalDone) return; finalDone = true; clearTimeout(stopT);
+    try { onText(alts); } catch (x) { toast('入力できませんでした'); }
+    try { r.stop(); } catch (x) {}
+  };
   r.onerror = e => {
     const c = e.error;
     if (c === 'not-allowed' || c === 'service-not-allowed') { toast('この画面ではマイクを使えません。キーボードのマイクで声入力してください。', 5000); if (fallback) fallback(); }
     else if (c === 'no-speech') toast('声が聞こえませんでした。もう一度お試しください。');
     else if (c !== 'aborted') toast('音声を聞き取れませんでした（' + c + '）');
   };
-  r.onend = done;
-  try { r.start(); } catch (e) { done(); toast('音声入力を始められませんでした'); }
+  r.onend = reset; r.__reset = reset;
+  setTimeout(() => {
+    if (rec !== r) { reset(); return; }                   // 待っている間に中止された
+    try { r.start(); } catch (x) { reset(); toast('音声入力を始められませんでした。もう一度押してください。'); return; }
+    wdT = setTimeout(() => { try { r.abort(); } catch (x) {} reset(); }, 15000); // 終了の知らせが来なくても15秒で必ず元に戻す
+  }, wait);
 }
 function kanjiInt(str) {
   let total = 0, cur = 0;
@@ -816,7 +838,7 @@ document.querySelectorAll('.mic').forEach(b => b.onclick = () => {
 $('e_mic').onclick = () => listen($('e_mic'), alts => {
   for (const a of alts) { const v = parseSpoken(a); if (v !== null) { applyVal(v); toast('「' + v + '」MΩ を入力しました', 2200); return; } }
   toast('「' + alts[0] + '」を数字にできませんでした。もう一度お試しください。');
-}, openKb);
+}, openKb, a => parseSpoken(a) !== null);
 // キーボード（キーボードのマイクでの声入力にも対応）
 function openKb() { ed.kb = true; renderEd(); $('e_kb').value = ''; setTimeout(() => $('e_kb').focus(), 60); }
 $('e_kb').oninput = () => { const v = parseSpoken($('e_kb').value); if (v !== null && ed) applyVal(v); };
