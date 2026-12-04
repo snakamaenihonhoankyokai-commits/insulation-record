@@ -60,13 +60,13 @@ select.in{font-size:20px}
 /* 値入力画面 */
 #s3{position:fixed;inset:0;display:none;flex-direction:column;background:#fff;padding:0;max-width:none;margin:0;z-index:2}
 #s3.on{display:flex}
-.etop{background:var(--pri);color:#fff;padding:6px 8px;display:flex;align-items:center;gap:8px}
-.etop button{flex:1;min-height:52px;font-size:16px;padding:4px 6px}
+.etop{background:var(--pri);color:#fff;padding:calc(4px + env(safe-area-inset-top)) 6px 4px;display:flex;align-items:center;gap:8px}
+.etop button{flex:1;min-height:44px;font-size:15px;padding:2px 4px}
 .etop button.pri{flex:1.3}
 .etitle{padding:3px 10px;font-weight:bold;background:#e9edf2;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .etop b{flex:1;font-size:17px;line-height:1.3;overflow:hidden}
-.kinds{display:flex;gap:6px;padding:6px 8px;background:#f1f3f5}
-.kinds button{flex:1;min-height:56px;font-size:19px;padding:4px 2px;line-height:1.2}
+.kinds{display:flex;gap:6px;padding:4px 6px;background:#f1f3f5}
+.kinds button{flex:1;min-height:44px;font-size:19px;padding:2px;line-height:1.1}
 .kinds button small{display:block;font-size:12px;font-weight:normal}
 .eguide{font-size:16px;padding:4px 10px;background:#fff8e1;line-height:1.4}
 #vp{flex:1;position:relative;overflow:hidden;touch-action:none;background:#6b7075;min-height:0;-webkit-user-select:none;user-select:none}
@@ -74,8 +74,10 @@ select.in{font-size:20px}
 .zoomb{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px}
 .zoomb button{width:58px;min-height:58px;height:58px;border-radius:50%;font-size:30px;padding:0;background:#fffe;box-shadow:0 2px 6px #0006}
 .zoomb button.sm{font-size:15px}
-.fsrow{display:flex;align-items:center;gap:8px;padding:4px 10px;background:#e9edf2;font-weight:bold;font-size:16px}
-.fsrow input{flex:1;height:44px}
+.fsrow{display:flex;align-items:center;gap:6px;padding:0 10px;font-weight:bold;font-size:15px}
+.fsrow.ov{position:absolute;left:8px;right:80px;bottom:calc(8px + env(safe-area-inset-bottom));background:#fffe;border-radius:12px;box-shadow:0 2px 6px #0005}
+.vtitle{position:absolute;left:8px;top:8px;max-width:calc(100% - 90px);background:#000a;color:#fff;border-radius:8px;padding:2px 10px;font-size:14px;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsrow input{flex:1;height:38px}
 .fsrow small{font-weight:normal;font-size:14px}
 .ebot{display:flex;gap:8px;padding:8px;background:#f1f3f5;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 .ebot button{margin:0;min-height:60px;font-size:18px}
@@ -128,7 +130,7 @@ select.in{font-size:20px}
 .tools .micb.rec{background:#c92a2a;border-color:#c92a2a;color:#fff}
 #e_note{margin:0;font-size:15px;color:#c92a2a;font-weight:bold;display:none}
 #e_kb,#e_name{font-size:20px;padding:0 10px;height:var(--h)}
-#toast{position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:130;background:#212529;color:#fff;padding:10px 14px;border-radius:10px;font-size:17px;display:none}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:130;background:#212529;color:#fff;padding:10px 14px;border-radius:10px;font-size:17px;display:none}
 #busy{position:fixed;inset:0;background:#000a;color:#fff;display:none;align-items:center;justify-content:center;font-size:24px;z-index:99;text-align:center;padding:20px}
 #busy.on{display:flex}
 #imgs img{width:100%;border:2px solid #888;margin:6px 0 4px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
@@ -193,12 +195,11 @@ select.in{font-size:20px}
 <!-- 手順3 -->
 <section class="screen" id="s3">
   <div class="etop"><button class="gray" id="e_back">← 戻る</button><button class="gray" id="e_undo">1つ取消</button><button class="gray" id="e_set">設定</button><button class="pri" id="e_done">完了 →</button></div>
-  <div class="etitle" id="e_title"></div>
   <div class="kinds" id="kinds"></div>
-  <div class="fsrow"><span>文字</span><small>小</small><input type="range" id="e_fs" min="0.6" max="2.6" step="0.1"><small>大</small></div>
-  <div class="eguide">ブレーカの近くを<b>1回タップ</b>→数値入力。<b>2本指</b>で拡大、<b>1本指</b>で移動。</div>
   <div id="vp"><canvas id="cv"></canvas>
+    <div class="vtitle" id="e_title"></div>
     <div class="zoomb"><button id="z_in">＋</button><button id="z_out">－</button><button class="sm" id="z_fit">全体</button></div>
+    <div class="fsrow ov"><span>文字</span><small>小</small><input type="range" id="e_fs" min="0.6" max="2.6" step="0.1"><small>大</small></div>
   </div>
 </section>
 
@@ -292,6 +293,12 @@ select.in{font-size:20px}
   <button class="btn gray" id="d_close">閉じる</button>
 </div></div>
 
+<div class="modal" id="photoOk" style="z-index:60;align-items:center"><div class="sheet" style="height:auto;border-radius:16px;max-width:520px;width:calc(100% - 28px);padding:14px;text-align:center">
+  <h2>写真を登録しました</h2>
+  <img id="po_img" style="max-width:100%;max-height:32vh;border:2px solid #b8c4d2;border-radius:8px" alt="">
+  <button class="btn pri" id="po_next" style="margin-top:12px">次へ（値を入力する）</button>
+  <button class="btn gray" id="po_retry">写真を選び直す</button>
+</div></div>
 <div class="modal" id="dlg" style="z-index:100;align-items:center"><div class="sheet" style="height:auto;border-radius:16px;max-width:520px;width:calc(100% - 32px);padding:16px">
   <p id="dlg_msg" style="font-size:21px;font-weight:bold;margin:6px 0 10px;white-space:pre-line"></p>
   <div class="foot" style="border:0"><button class="gray" id="dlg_no" style="flex:1">やめる</button><button class="pri" id="dlg_ok" style="flex:1">OK</button></div>
@@ -427,17 +434,21 @@ async function onPhoto(e) {
   try {
     draft.src = await loadImg(f); draft.dataUrl = draft.src.toDataURL('image/jpeg', 0.85);
     $('preview').src = draft.dataUrl; $('preview').style.display = 'block';
+    $('po_img').src = draft.dataUrl; $('photoOk').classList.add('on');
   } catch (err) { dlg('この写真を読み込めませんでした。別の写真を選んでください。'); }
   busy(false);
 }
 $('in_cam').onchange = onPhoto; $('in_gal').onchange = onPhoto;
-$('s2next').onclick = async () => {
+async function goInput() {
   if (!draft || !draft.src) { dlg('写真を撮るか、選んでください。'); return; }
   const id = 'b' + Date.now();
   const s = { id, name: draft.name || ('盤' + (st.sheets.length + 1)), orient: 'auto', fs: 1, remark: '', marks: [], src: draft.src };
   try { if (storageOK) await kvSet('photo:' + id, draft.dataUrl); } catch (e) { warnStorage(); }
   st.sheets.push(s); st.cur = st.sheets.length - 1; draft = null; go(3);
-};
+}
+$('s2next').onclick = goInput;
+$('po_next').onclick = () => { $('photoOk').classList.remove('on'); goInput(); };
+$('po_retry').onclick = () => $('photoOk').classList.remove('on');
 
 /* ================= 描画（用紙＝mm座標） ================= */
 function setFont(ctx, sz, w) { ctx.font = `${w ? w + ' ' : ''}${sz}px ${FONT}`; }
@@ -605,12 +616,13 @@ const V = { z: 1, z0: 1, ox: 0, oy: 0, w: 0, h: 0, dpr: 1 };
 const cs = () => st.sheets[st.cur];
 function updateKinds() {
   $('kinds').innerHTML = ['den', 'dou', 'v400'].map(k =>
-    `<button data-k="${k}" class="${st.kind === k ? 'on ' : ''}${k}" style="${st.kind === k ? 'background:' + ({ den: '#e67700', dou: '#1d4e89', v400: '#7048e8' })[k] + ';color:#fff;border-color:transparent' : ''}">${KN[k]}<small>${st.set[k]}MΩ未満で不良</small></button>`).join('');
+    `<button data-k="${k}" class="${st.kind === k ? 'on ' : ''}${k}" style="${st.kind === k ? 'background:' + ({ den: '#e67700', dou: '#1d4e89', v400: '#7048e8' })[k] + ';color:#fff;border-color:transparent' : ''}">${KN[k]}</button>`).join('');
 }
 $('kinds').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.kind = b.dataset.k; updateKinds(); scheduleSave(); };
 function setupEditor() {
   const s = cs(); if (!s) { go(4); return; }
   updateKinds(); updateUndo(); $('e_fs').value = s.fs;
+  if (!setupEditor.hinted) { setupEditor.hinted = true; toast('ブレーカの近くを1回タップ→数値入力。2本指で拡大、1本指で移動できます。', 5000); }
   requestAnimationFrame(() => { measure(); fitView(); redraw(); });
 }
 function updateUndo() { const s = cs(); $('e_title').textContent = s ? `手順3　${s.name}　入力${s.marks.length}か所` : ''; }
@@ -620,9 +632,9 @@ function measure() {
   cv.style.width = V.w + 'px'; cv.style.height = V.h + 'px';
 }
 function fitView() {
-  const s = cs(); if (!s) return; const L = layout(s), m = 4;
-  V.z0 = Math.min((V.w - 2 * m) / L.W, (V.h - 2 * m) / L.H); V.z = V.z0;
-  V.ox = (V.w - L.W * V.z) / 2; V.oy = (V.h - L.H * V.z) / 2;
+  const s = cs(); if (!s) return; const L = layout(s), m = 4, mt = 34, mb = 52;
+  V.z0 = Math.min((V.w - 2 * m) / L.W, (V.h - mt - mb) / L.H); V.z = V.z0;
+  V.ox = (V.w - L.W * V.z) / 2; V.oy = mt + (V.h - mt - mb - L.H * V.z) / 2;
 }
 function clampView() {
   const s = cs(); if (!s) return; const L = layout(s), keep = 80;
@@ -662,7 +674,7 @@ function startPinch() {
   g = { mode: 'pinch', d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z0: V.z, wx: (mx - V.ox) / V.z, wy: (my - V.oy) / V.z };
 }
 vp.addEventListener('pointerdown', e => {
-  if (!cs() || e.target.closest('.zoomb')) return; e.preventDefault(); try { vp.setPointerCapture(e.pointerId); } catch (x) {}
+  if (!cs() || e.target.closest('.zoomb,.fsrow')) return; e.preventDefault(); try { vp.setPointerCapture(e.pointerId); } catch (x) {}
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (ptrs.size === 2) { startPinch(); return; }
   if (ptrs.size > 2) return;
@@ -772,16 +784,33 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const KD = { '〇': 0, '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
 function toast(m, ms, live) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; toast.live = !!live; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; toast.live = false; }, ms || 3500); }
 // 音声認識は1つのオブジェクトを使い回し、前の聞き取りが終わったことを確認してから次を始める
-const VC = { r: null, state: 'idle', req: null, queued: false, wd: 0, stopT: 0, kick: 0 };
+const VC = { r: null, state: 'idle', req: null, queued: false, wd: 0, stopT: 0, kick: 0, rd: 0 };
+const NEED_AUDIO = !!SR && ('onaudiostart' in SR.prototype);
 function vNew() {
   const r = new SR(); r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
-  r.onstart = () => { if (VC.r === r) VC.state = 'listening'; };
+  r.onstart = () => { if (VC.r === r) { VC.state = 'listening'; vReady(false); } };
+  r.onaudiostart = () => { if (VC.r === r) vReady(true); };
+  r.onspeechstart = () => { if (VC.r === r) vReady(true); };
   r.onresult = e => { if (VC.r === r) vResult(e); };
   r.onerror = e => { if (VC.r === r) vError(e); };
   r.onend = () => { if (VC.r === r) vEnd(); };
   return r;
 }
+function vReady(audio) {                               // マイクが実際に聞き始めたら「話してください」
+  const q = VC.req; if (!q || (!audio && NEED_AUDIO)) return;
+  q.ready = true; clearTimeout(VC.rd);
+  if (toast.live && !q.got) toast('どうぞ話してください', 60000, true);
+}
+function vRetry() {                                    // 3秒たっても聞き始めない＝開始が無視された → 作り直してやり直す
+  const q = VC.req; if (!q || q.ready || q.got || q.cancelled) return;
+  if (q.tries >= 3) { toast('声を認識できませんでした。もう一度🎤を押してください。', 4000); stopRec(); return; }
+  q.tries++; clearTimeout(VC.wd); clearTimeout(VC.rd);
+  try { VC.r.abort(); } catch (e) {}
+  VC.r = vNew(); VC.state = 'idle'; VC.queued = false;
+  setTimeout(() => { if (VC.req === q) vStart(); }, 250);
+}
 function vFinishReq() {
+  clearTimeout(VC.rd);
   const q = VC.req; VC.req = null;
   if (q) { q.btn.classList.remove('rec'); q.btn.innerHTML = q.btn.dataset.h0; }
   if (toast.live) { $('toast').style.display = 'none'; toast.live = false; }
@@ -792,7 +821,7 @@ function stopRec() {                                   // 入力画面を閉じ�
   vFinishReq();
 }
 function vStart() {
-  clearTimeout(VC.wd); clearTimeout(VC.stopT);
+  clearTimeout(VC.wd); clearTimeout(VC.stopT); clearTimeout(VC.rd);
   if (!VC.r) VC.r = vNew();
   if (VC.state !== 'idle') {                            // 前の聞き取りがまだ終わっていない → 終わるのを待ってから始める
     VC.queued = true; try { VC.r.abort(); } catch (e) {}
@@ -806,12 +835,13 @@ function vStart() {
     VC.r = vNew(); VC.state = 'starting';
     try { VC.r.start(); } catch (e2) { VC.state = 'idle'; toast('音声入力を始められませんでした。もう一度押してください。'); vFinishReq(); return; }
   }
+  VC.rd = setTimeout(vRetry, 3000);
   VC.wd = setTimeout(() => { try { VC.r.abort(); } catch (e) {} }, 15000);   // 15秒で必ず終わらせる
 }
 function vResult(e) {
   const q = VC.req; if (!q) return;
   const res = e.results[e.results.length - 1], alts = Array.from(res).map(a => a.transcript);
-  q.got = true;
+  q.got = true; q.ready = true; clearTimeout(VC.rd);
   if (!res.isFinal) {
     toast('聞き取り中：' + alts[0], 60000, true);
     if (q.early && alts.some(a => q.early(a))) { clearTimeout(VC.stopT); VC.stopT = setTimeout(() => { try { VC.r.stop(); } catch (x) {} }, 450); }
@@ -827,7 +857,15 @@ function vError(e) {
   if (c === 'not-allowed' || c === 'service-not-allowed') {
     if (q.auto) toast('マイクを使えません。🎤ボタンを押してください。', 4000);
     else { toast('この画面ではマイクを使えません。キーボードのマイクで声入力してください。', 5000); if (q.fallback) q.fallback(); }
-  } else if (c === 'no-speech') toast('声が聞こえませんでした。もう一度🎤を押してください。');
+  } else if (c === 'no-speech') {
+    if (Date.now() - q.t0 < 3500 && q.tries < 3) {     // 話す前にすぐ「聞こえない」になるのは不具合 → 静かにやり直す
+      q.tries++; q.errored = false; clearTimeout(VC.wd); clearTimeout(VC.rd);
+      try { VC.r.abort(); } catch (x) {}
+      VC.r = vNew(); VC.state = 'idle'; VC.queued = false;
+      setTimeout(() => { if (VC.req === q) vStart(); }, 250); return;
+    }
+    toast('声が聞こえませんでした。もう一度🎤を押してください。');
+  }
   else toast('音声を聞き取れませんでした（' + c + '）');
 }
 function vEnd() {
@@ -835,7 +873,7 @@ function vEnd() {
   if (VC.queued) { VC.queued = false; setTimeout(() => { if (VC.req) vStart(); }, 120); return; }
   const q = VC.req; if (!q) return;
   // 何も聞き取れないまま、すぐ終わった（開始直後に終わる不具合）→ 2回まで自動でやり直す
-  if (!q.got && !q.errored && !q.cancelled && q.tries < 2 && Date.now() - q.t0 < 4000) { q.tries++; setTimeout(() => { if (VC.req === q) vStart(); }, 200); return; }
+  if (!q.got && !q.errored && !q.cancelled && q.tries < 3 && Date.now() - q.t0 < 4000) { q.tries++; setTimeout(() => { if (VC.req === q) vStart(); }, 200); return; }
   vFinishReq();
 }
 // 声入力。early(text) が true を返したら、話し終わりを待たずに早めに確定する
@@ -844,9 +882,9 @@ function listen(btn, onText, fallback, early, auto) {
   if (VC.req && VC.req.btn === btn && !auto) { stopRec(); return; }   // 聞いている途中でもう一度押す＝中止
   if (VC.req) vFinishReq();
   if (!btn.dataset.h0) btn.dataset.h0 = btn.innerHTML;
-  VC.req = { btn, onText, fallback, early, auto, got: false, errored: false, tries: 0, t0: 0 };
+  VC.req = { btn, onText, fallback, early, auto, got: false, ready: false, errored: false, tries: 0, t0: 0 };
   btn.classList.add('rec'); btn.textContent = btn.classList.contains('mic') ? '聞き中' : '🎤 聞いています…';
-  toast('話してください…', 60000, true);
+  toast('マイク準備中…', 60000, true);
   vStart();
 }
 function kanjiInt(str) {
