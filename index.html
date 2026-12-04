@@ -363,6 +363,7 @@ function initSteps() {
   });
 }
 function go(n) {
+  if (n !== 3 && typeof vStopEngine === 'function') { try { vFinishReq(); vStopEngine(); } catch (e) {} }
   if (n >= 1 && n <= 4) st.step = n;
   document.querySelectorAll('.screen').forEach(x => x.classList.toggle('on', x.id === 's' + n));
   if (n !== 3) window.scrollTo(0, 0);
@@ -560,9 +561,10 @@ function drawStd(ctx, s, x, y, w) {
 }
 function drawPage(ctx, s, L, ui) {
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, L.W, L.H); ctx.textBaseline = 'middle';
+  ctx.fillStyle = ui ? '#6b7075' : '#fff'; ctx.fillRect(0, 0, L.W, L.H); ctx.textBaseline = 'middle';
   const d = new Date(), ds = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
   ctx.fillStyle = '#000'; ctx.textAlign = 'left';
+  if (!ui) {
   const left = `No.${st.job.contract || '　　　　'}${st.job.facility ? '　' + st.job.facility + ' 様' : ''}`;
   fit(ctx, left, L.W * 0.62, 5.6, 'bold'); ctx.fillText(left, L.M, L.M + 4);
   ctx.textAlign = 'right'; setFont(ctx, 4.6, 'bold'); ctx.fillText('実施日 ' + ds, L.W - L.M, L.M + 4);
@@ -570,8 +572,10 @@ function drawPage(ctx, s, L, ui) {
   ctx.textAlign = 'center';
   const title = (s.name ? s.name + '　' : '') + '低圧絶縁抵抗測定結果';
   fit(ctx, title, L.W - 2 * L.M - 6, 5.8, 'bold'); ctx.fillText(title, L.W / 2, L.M + 15);
+  }
   ctx.drawImage(ui ? s.src : grayOf(s), L.px, L.py, L.pw, L.ph); // 入力中はカラー、保存時はモノクロ
-  ctx.lineWidth = 0.3; ctx.strokeRect(L.px, L.py, L.pw, L.ph);
+  ctx.lineWidth = 0.3; ctx.strokeStyle = '#000'; ctx.strokeRect(L.px, L.py, L.pw, L.ph);
+  if (!ui) {
   const land = L.W > L.H, nw = land ? 100 : L.W - 2 * L.M;
   let fy = L.footY + 3.5;
   ctx.textAlign = 'left'; setFont(ctx, 4.6, 'bold'); ctx.fillStyle = RED;
@@ -581,7 +585,9 @@ function drawPage(ctx, s, L, ui) {
   if (s.remark) { ctx.fillStyle = '#000'; setFont(ctx, 3.8, ''); wrapLines(ctx, s.remark, nw, 2).forEach(t => { ctx.fillText(t, L.M, fy); fy += 4.5; }); }
   drawStd(ctx, s, land ? L.M + 104 : L.M, land ? L.footY + 0.5 : L.footY + 23, land ? L.W - 2 * L.M - 104 : L.W - 2 * L.M);
   watermark(ctx, L);
+  }
   ctx.textBaseline = 'middle';
+  const land2 = 0;
   const items = placeMarks(ctx, s, L);
   const z = ui ? ui.z : 0;
   ctx.strokeStyle = RED; ctx.lineWidth = Math.max(0.35, 1.4 / (z || 1000));
@@ -632,14 +638,14 @@ function measure() {
   cv.style.width = V.w + 'px'; cv.style.height = V.h + 'px';
 }
 function fitView() {
-  const s = cs(); if (!s) return; const L = layout(s), m = 4, mt = 34, mb = 52;
-  V.z0 = Math.min((V.w - 2 * m) / L.W, (V.h - mt - mb) / L.H); V.z = V.z0;
-  V.ox = (V.w - L.W * V.z) / 2; V.oy = mt + (V.h - mt - mb - L.H * V.z) / 2;
+  const s = cs(); if (!s) return; const L = layout(s), m = 2, mt = 30, mb = 50;
+  V.z0 = Math.min((V.w - 2 * m) / L.pw, (V.h - mt - mb) / L.ph); V.z = V.z0;
+  V.ox = (V.w - L.pw * V.z) / 2 - L.px * V.z; V.oy = mt + (V.h - mt - mb - L.ph * V.z) / 2 - L.py * V.z;
 }
 function clampView() {
   const s = cs(); if (!s) return; const L = layout(s), keep = 80;
-  V.ox = Math.min(V.w - keep, Math.max(keep - L.W * V.z, V.ox));
-  V.oy = Math.min(V.h - keep, Math.max(keep - L.H * V.z, V.oy));
+  V.ox = Math.min(V.w - keep - L.px * V.z, Math.max(keep - (L.px + L.pw) * V.z, V.ox));
+  V.oy = Math.min(V.h - keep - L.py * V.z, Math.max(keep - (L.py + L.ph) * V.z, V.oy));
 }
 let raf = 0;
 function redraw() { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const s = cs(); if (!s || st.step !== 3) return; paint(s); }); }
@@ -783,109 +789,87 @@ $('e_pad').onclick = e => {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const KD = { '〇': 0, '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
 function toast(m, ms, live) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; toast.live = !!live; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; toast.live = false; }, ms || 3500); }
-// 音声認識は1つのオブジェクトを使い回し、前の聞き取りが終わったことを確認してから次を始める
-const VC = { r: null, state: 'idle', req: null, queued: false, wd: 0, stopT: 0, kick: 0, rd: 0 };
-const NEED_AUDIO = !!SR && ('onaudiostart' in SR.prototype);
+// 音声認識は「1つだけ起動したまま」にして、タップごとにその結果を受け取る（作り直すと iPhone などでマイクを取り損ねるため）
+const VC = { r: null, run: false, starting: false, req: null, len: 0, stopT: 0, wd: 0, tries: 0, rs: 0 };
 function vNew() {
-  const r = new SR(); r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
-  r.onstart = () => { if (VC.r === r) { VC.state = 'listening'; vReady(false); } };
-  r.onaudiostart = () => { if (VC.r === r) vReady(true); };
-  r.onspeechstart = () => { if (VC.r === r) vReady(true); };
+  const r = new SR(); r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = true;
+  r.onstart = () => { if (VC.r !== r) return; VC.run = true; VC.starting = false; VC.len = 0; clearTimeout(VC.wd); if (!NEED_AUDIO) vReady(); };
+  r.onaudiostart = () => { if (VC.r === r) vReady(); };
   r.onresult = e => { if (VC.r === r) vResult(e); };
   r.onerror = e => { if (VC.r === r) vError(e); };
   r.onend = () => { if (VC.r === r) vEnd(); };
   return r;
 }
-function vReady(audio) {                               // マイクが実際に聞き始めたら「話してください」
-  const q = VC.req; if (!q || (!audio && NEED_AUDIO)) return;
-  q.ready = true; clearTimeout(VC.rd);
-  if (toast.live && !q.got) toast('どうぞ話してください', 60000, true);
+const NEED_AUDIO = !!SR && ('onaudiostart' in SR.prototype);
+function vReady() { const q = VC.req; if (q && !q.got && toast.live) toast('どうぞ話してください', 60000, true); }
+function vOpen() {                                      // エンジンが止まっていれば起動（ユーザーの操作の中で呼ぶ）
+  if (VC.run) { vReady(); return; }
+  if (VC.starting) return;
+  if (!VC.r) VC.r = vNew();
+  VC.starting = true;
+  try { VC.r.start(); }
+  catch (e) {
+    if (e && e.name === 'InvalidStateError') { VC.run = true; VC.starting = false; vReady(); return; }
+    vHard(0); return;
+  }
+  clearTimeout(VC.wd);
+  VC.wd = setTimeout(() => { if (VC.starting && !VC.run) { if (++VC.tries <= 2) vHard(0); else { VC.starting = false; toast('声を始められませんでした。もう一度🎤を押してください。', 4000); vFinishReq(); } } }, 3500);
 }
-function vRetry() {                                    // 3秒たっても聞き始めない＝開始が無視された → 作り直してやり直す
-  const q = VC.req; if (!q || q.ready || q.got || q.cancelled) return;
-  if (q.tries >= 3) { toast('声を認識できませんでした。もう一度🎤を押してください。', 4000); stopRec(); return; }
-  q.tries++; clearTimeout(VC.wd); clearTimeout(VC.rd);
-  try { VC.r.abort(); } catch (e) {}
-  VC.r = vNew(); VC.state = 'idle'; VC.queued = false;
-  setTimeout(() => { if (VC.req === q) vStart(); }, 250);
+function vHard(delay) {                                 // 作り直し（終了の知らせが来てから、少し待って）
+  clearTimeout(VC.wd); const old = VC.r; VC.r = null; VC.run = false; VC.starting = false;
+  try { if (old) { old.onend = old.onerror = old.onresult = null; old.abort(); } } catch (e) {}
+  clearTimeout(VC.rs); VC.rs = setTimeout(() => { if (VC.req) vOpen(); }, delay || 700);
 }
+function vStopEngine() { clearTimeout(VC.wd); clearTimeout(VC.rs); clearTimeout(VC.stopT); const old = VC.r; VC.r = null; VC.run = false; VC.starting = false; VC.tries = 0; try { if (old) { old.onend = old.onerror = old.onresult = null; old.abort(); } } catch (e) {} }
 function vFinishReq() {
-  clearTimeout(VC.rd);
+  clearTimeout(VC.stopT);
   const q = VC.req; VC.req = null;
   if (q) { q.btn.classList.remove('rec'); q.btn.innerHTML = q.btn.dataset.h0; }
   if (toast.live) { $('toast').style.display = 'none'; toast.live = false; }
 }
-function stopRec() {                                   // 入力画面を閉じるときなど
-  const q = VC.req; if (q) q.cancelled = true;
-  clearTimeout(VC.stopT); try { if (VC.r) VC.r.abort(); } catch (e) {}
+function stopRec() { vFinishReq(); }                    // 入力画面を閉じるとき（エンジンは動かしたまま）
+function vDeliver(q, alts) {
+  if (q.done || VC.req !== q) return; q.done = true;
   vFinishReq();
-}
-function vStart() {
-  clearTimeout(VC.wd); clearTimeout(VC.stopT); clearTimeout(VC.rd);
-  if (!VC.r) VC.r = vNew();
-  if (VC.state !== 'idle') {                            // 前の聞き取りがまだ終わっていない → 終わるのを待ってから始める
-    VC.queued = true; try { VC.r.abort(); } catch (e) {}
-    clearTimeout(VC.kick);
-    VC.kick = setTimeout(() => { if (VC.queued && VC.req) { VC.queued = false; VC.r = vNew(); VC.state = 'idle'; vStart(); } }, 1200); // 終了の知らせが来ない端末は作り直す
-    return;
-  }
-  VC.req.t0 = Date.now(); VC.state = 'starting';
-  try { VC.r.start(); }
-  catch (e) {
-    VC.r = vNew(); VC.state = 'starting';
-    try { VC.r.start(); } catch (e2) { VC.state = 'idle'; toast('音声入力を始められませんでした。もう一度押してください。'); vFinishReq(); return; }
-  }
-  VC.rd = setTimeout(vRetry, 3000);
-  VC.wd = setTimeout(() => { try { VC.r.abort(); } catch (e) {} }, 15000);   // 15秒で必ず終わらせる
+  try { q.onText(alts); } catch (x) { toast('入力できませんでした'); }
 }
 function vResult(e) {
+  VC.len = e.results.length; VC.tries = 0;
   const q = VC.req; if (!q) return;
-  const res = e.results[e.results.length - 1], alts = Array.from(res).map(a => a.transcript);
-  q.got = true; q.ready = true; clearTimeout(VC.rd);
-  if (!res.isFinal) {
-    toast('聞き取り中：' + alts[0], 60000, true);
-    if (q.early && alts.some(a => q.early(a))) { clearTimeout(VC.stopT); VC.stopT = setTimeout(() => { try { VC.r.stop(); } catch (x) {} }, 450); }
-    return;
-  }
-  if (q.done) return; q.done = true; clearTimeout(VC.stopT);
-  try { q.onText(alts); } catch (x) { toast('入力できませんでした'); }
-  try { VC.r.stop(); } catch (x) {}
+  const i = e.results.length - 1; if (i < q.base) return;       // 前の入力のときの声は無視
+  const res = e.results[i], alts = Array.from(res).map(a => a.transcript);
+  q.got = true; q.alts = alts;
+  clearTimeout(VC.stopT);
+  if (res.isFinal) { vDeliver(q, alts); return; }
+  toast('聞き取り中：' + alts[0], 60000, true);
+  if (q.early && alts.some(a => q.early(a))) VC.stopT = setTimeout(() => vDeliver(q, q.alts), 450);   // 数字と分かれば話し終わりを待たずに確定
 }
 function vError(e) {
-  const q = VC.req, c = e.error; if (!q || c === 'aborted') return;
-  q.errored = true;
+  const c = e.error, q = VC.req;
+  if (c === 'aborted' || c === 'no-speech') return;      // 終了時の onend で再起動する
+  VC.run = false; VC.starting = false;
+  if (!q) return;
   if (c === 'not-allowed' || c === 'service-not-allowed') {
     if (q.auto) toast('マイクを使えません。🎤ボタンを押してください。', 4000);
     else { toast('この画面ではマイクを使えません。キーボードのマイクで声入力してください。', 5000); if (q.fallback) q.fallback(); }
-  } else if (c === 'no-speech') {
-    if (Date.now() - q.t0 < 3500 && q.tries < 3) {     // 話す前にすぐ「聞こえない」になるのは不具合 → 静かにやり直す
-      q.tries++; q.errored = false; clearTimeout(VC.wd); clearTimeout(VC.rd);
-      try { VC.r.abort(); } catch (x) {}
-      VC.r = vNew(); VC.state = 'idle'; VC.queued = false;
-      setTimeout(() => { if (VC.req === q) vStart(); }, 250); return;
-    }
-    toast('声が聞こえませんでした。もう一度🎤を押してください。');
-  }
-  else toast('音声を聞き取れませんでした（' + c + '）');
+    vFinishReq();
+  } else toast('音声を聞き取れませんでした（' + c + '）');
 }
-function vEnd() {
-  VC.state = 'idle'; clearTimeout(VC.wd); clearTimeout(VC.stopT); clearTimeout(VC.kick);
-  if (VC.queued) { VC.queued = false; setTimeout(() => { if (VC.req) vStart(); }, 120); return; }
-  const q = VC.req; if (!q) return;
-  // 何も聞き取れないまま、すぐ終わった（開始直後に終わる不具合）→ 2回まで自動でやり直す
-  if (!q.got && !q.errored && !q.cancelled && q.tries < 3 && Date.now() - q.t0 < 4000) { q.tries++; setTimeout(() => { if (VC.req === q) vStart(); }, 200); return; }
-  vFinishReq();
+function vEnd() {                                       // 端末側が自動で止めた → 入力待ちなら作り直して聞き直す
+  VC.run = false; VC.starting = false;
+  if (VC.req) { VC.r = null; clearTimeout(VC.rs); VC.rs = setTimeout(() => { if (VC.req) vOpen(); }, 500); }
 }
 // 声入力。early(text) が true を返したら、話し終わりを待たずに早めに確定する
 function listen(btn, onText, fallback, early, auto) {
   if (!SR) { if (!auto) { toast('この端末では🎤ボタンの声入力が使えません。キーボードのマイクで声入力してください。', 5000); if (fallback) fallback(); } return; }
-  if (VC.req && VC.req.btn === btn && !auto) { stopRec(); return; }   // 聞いている途中でもう一度押す＝中止
+  const again = VC.req && VC.req.btn === btn && !auto;   // 聞いている途中でもう一度押す＝やり直し（聞こえない時の復旧）
   if (VC.req) vFinishReq();
   if (!btn.dataset.h0) btn.dataset.h0 = btn.innerHTML;
-  VC.req = { btn, onText, fallback, early, auto, got: false, ready: false, errored: false, tries: 0, t0: 0 };
+  VC.req = { btn, onText, fallback, early, auto, got: false, done: false, base: VC.len };
   btn.classList.add('rec'); btn.textContent = btn.classList.contains('mic') ? '聞き中' : '🎤 聞いています…';
-  toast('マイク準備中…', 60000, true);
-  vStart();
+  toast(VC.run && !again ? 'どうぞ話してください' : 'マイク準備中…', 60000, true);
+  if (again) { VC.tries = 0; vHard(150); return; }
+  vOpen();
 }
 function kanjiInt(str) {
   let total = 0, cur = 0;
@@ -1157,6 +1141,7 @@ $('s0new').onclick = async () => { if (await dlg('前回の内容を消して、
     } else go(1);
   } catch (e) { warnStorage(); go(1); }
 })();
+document.addEventListener('visibilitychange', () => { if (document.hidden) { vFinishReq(); vStopEngine(); } });
 </script>
 </body>
 </html>
