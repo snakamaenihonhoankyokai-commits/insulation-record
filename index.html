@@ -485,9 +485,9 @@ function watermark(ctx, L) {
   ctx.save(); ctx.beginPath(); ctx.rect(L.px, L.py, L.pw, L.ph); ctx.clip();
   ctx.translate(L.px + L.pw / 2, L.py + L.ph / 2); ctx.rotate(-Math.PI / 6);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; setFont(ctx, 5.5, 'bold');
-  ctx.lineJoin = 'round'; ctx.lineWidth = 0.5; ctx.strokeStyle = 'rgba(255,255,255,0.40)'; ctx.fillStyle = 'rgba(70,70,70,0.20)';
+  ctx.fillStyle = 'rgba(80,80,80,0.17)';
   const sx = L.pw / 3.3, sy = L.ph / 3, R = Math.hypot(L.pw, L.ph); let row = 0;
-  for (let y = -R; y <= R; y += sy, row++) for (let x = -R + (row % 2 ? sx / 2 : 0); x <= R; x += sx) { ctx.strokeText(WM_TEXT, x, y); ctx.fillText(WM_TEXT, x, y); }
+  for (let y = -R; y <= R; y += sy, row++) for (let x = -R + (row % 2 ? sx / 2 : 0); x <= R; x += sx) ctx.fillText(WM_TEXT, x, y);
   ctx.restore();
 }
 function buildLabel(ctx, m, fm) {
@@ -790,10 +790,11 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const KD = { '〇': 0, '零': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
 function toast(m, ms, live) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; toast.live = !!live; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; toast.live = false; }, ms || 3500); }
 // 音声認識は「1つだけ起動したまま」にして、タップごとにその結果を受け取る（作り直すと iPhone などでマイクを取り損ねるため）
+const ANDROID = /Android/i.test(navigator.userAgent);
 const VC = { r: null, run: false, starting: false, req: null, len: 0, stopT: 0, wd: 0, tries: 0, rs: 0 };
 function vNew() {
-  const r = new SR(); r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = true;
-  r.onstart = () => { if (VC.r !== r) return; VC.run = true; VC.starting = false; VC.len = 0; clearTimeout(VC.wd); if (!NEED_AUDIO) vReady(); };
+  const r = new SR(); r.lang = 'ja-JP'; r.interimResults = !ANDROID; r.maxAlternatives = 5; r.continuous = !ANDROID;
+  r.onstart = () => { if (VC.r !== r) return; VC.run = true; VC.starting = false; VC.len = 0; if (VC.req) VC.req.base = 0; clearTimeout(VC.wd); if (!NEED_AUDIO) vReady(); };
   r.onaudiostart = () => { if (VC.r === r) vReady(); };
   r.onresult = e => { if (VC.r === r) vResult(e); };
   r.onerror = e => { if (VC.r === r) vError(e); };
@@ -803,6 +804,12 @@ function vNew() {
 const NEED_AUDIO = !!SR && ('onaudiostart' in SR.prototype);
 function vReady() { const q = VC.req; if (q && !q.got && toast.live) toast('どうぞ話してください', 60000, true); }
 function vOpen() {                                      // エンジンが止まっていれば起動（ユーザーの操作の中で呼ぶ）
+  if (ANDROID && VC.req && !VC.req.fresh) {             // Android：毎回あたらしい認識を作る（連続認識が不安定なため）
+    VC.req.fresh = true;
+    const old = VC.r; VC.r = null; VC.run = false; VC.starting = false;
+    try { if (old) { old.onend = old.onerror = old.onresult = null; old.abort(); } } catch (e) {}
+    setTimeout(() => { if (VC.req) vOpen(); }, old ? 350 : 0); return;
+  }
   if (VC.run) { vReady(); return; }
   if (VC.starting) return;
   if (!VC.r) VC.r = vNew();
@@ -857,7 +864,10 @@ function vError(e) {
 }
 function vEnd() {                                       // 端末側が自動で止めた → 入力待ちなら作り直して聞き直す
   VC.run = false; VC.starting = false;
-  if (VC.req) { VC.r = null; clearTimeout(VC.rs); VC.rs = setTimeout(() => { if (VC.req) vOpen(); }, 500); }
+  if (VC.req) {
+    if (ANDROID) { if ((VC.req.rs = (VC.req.rs || 0) + 1) > 3) { toast('声が聞こえませんでした。もう一度🎤を押してください。', 3500); vFinishReq(); return; } VC.req.fresh = false; }
+    VC.r = null; clearTimeout(VC.rs); VC.rs = setTimeout(() => { if (VC.req) vOpen(); }, 500);
+  }
 }
 // 声入力。early(text) が true を返したら、話し終わりを待たずに早めに確定する
 function listen(btn, onText, fallback, early, auto) {
