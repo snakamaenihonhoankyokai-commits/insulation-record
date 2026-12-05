@@ -243,8 +243,8 @@ select.in{font-size:20px}
   <div class="inrow" id="e_kbrow" style="display:none"><input class="in" id="e_kb" type="text" inputmode="text" autocomplete="off" placeholder="キーボードのマイクで話す／数字を打つ"><button class="gray" id="e_kbx" style="flex:none;min-width:76px">閉じる</button></div>
   <div class="acts">
     <button class="gray" id="e_cancel" style="flex:.9">戻る</button>
-    <button class="red" id="e_del" style="flex:.9">削除</button>
     <button class="pri" id="e_ok" style="flex:1.6">確定</button>
+    <button class="red" id="e_del" style="flex:.9">削除</button>
   </div>
   <div id="e_body" style="display:flex;flex-direction:column;gap:6px">
     <div class="tools"><button class="micb" id="e_mic">🎤 声で入力</button><button class="red" id="e_clear">✕ 消す</button><button class="red" id="e_clear3">✕ 3つ消す</button></div>
@@ -316,7 +316,7 @@ const KN = { den: '電灯', dou: '動力', v400: '400V' };
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const DEF = { den: 0.1, dou: 0.2, v400: 0.4 };
-const st = { job: { contract: '', facility: '' }, sheets: [], cur: -1, kind: 'dou', set: { den: 0.1, dou: 0.2, v400: 0.4, dpi: 150, fmt: 'jpg', autoVoice: true }, step: 1 };
+const st = { job: { contract: '', facility: '' }, sheets: [], cur: -1, kind: 'den', set: { den: 0.1, dou: 0.2, v400: 0.4, dpi: 150, fmt: 'jpg', autoVoice: true }, step: 1 };
 let draft = null, storageOK = true, metaLoaded = null;
 
 /* ================= 端末への自動記録 (IndexedDB) ================= */
@@ -485,8 +485,8 @@ function watermark(ctx, L) {
   ctx.save(); ctx.beginPath(); ctx.rect(L.px, L.py, L.pw, L.ph); ctx.clip();
   ctx.translate(L.px + L.pw / 2, L.py + L.ph / 2); ctx.rotate(-Math.PI / 6);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; setFont(ctx, 5.5, 'bold');
-  ctx.fillStyle = 'rgba(80,80,80,0.17)';
-  const sx = L.pw / 3.3, sy = L.ph / 3, R = Math.hypot(L.pw, L.ph); let row = 0;
+  ctx.fillStyle = 'rgba(70,70,70,0.27)';
+  const sx = L.pw / 3.9, sy = L.ph / 3.8, R = Math.hypot(L.pw, L.ph); let row = 0;
   for (let y = -R; y <= R; y += sy, row++) for (let x = -R + (row % 2 ? sx / 2 : 0); x <= R; x += sx) ctx.fillText(WM_TEXT, x, y);
   ctx.restore();
 }
